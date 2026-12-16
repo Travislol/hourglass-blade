@@ -151,7 +151,7 @@ function drawHUD() {
   ctx.fillStyle = g; ctx.fillRect(0, VH - 40, VW, 40);
   const low = player.hp <= 1 && player.state !== 'dead';
   // 触屏模式：左下被方向盘、右下被按键挡住，生命和计时挪到底部中间
-  const T = TOUCH.on, hx0 = T ? 372 - (game.maxHp - 1) * 22 : 24;
+  const T = TOUCH.on, hx0 = T ? VW / 2 - 108 - (game.maxHp - 1) * 22 : 24;
   for (let i = 0; i < game.maxHp; i++) {
     const x = hx0 + i * 22, y = VH - 18, full = i < player.hp;
     const pulse = low && full ? 1 + Math.sin(game.time * 10) * 0.15 : 1;
@@ -165,9 +165,9 @@ function drawHUD() {
   const tl = game.timeLeft, warn = tl < 300;
   ctx.textAlign = T ? 'left' : 'right'; ctx.font = `700 20px ${FONT_LATIN}`;
   ctx.fillStyle = warn ? `rgba(255,${120 + Math.sin(game.time * 6) * 60},90,1)` : '#f0d9a0';
-  ctx.fillText(fmtTime(tl), T ? 614 : VW - 22, VH - 17);
+  ctx.fillText(fmtTime(tl), T ? VW / 2 + 134 : VW - 22, VH - 17);
   // 沙漏图标
-  const hx = T ? 598 : VW - 96, hy = VH - 18; ctx.fillStyle = '#c99a45';
+  const hx = T ? VW / 2 + 118 : VW - 96, hy = VH - 18; ctx.fillStyle = '#c99a45';
   ctx.fillRect(hx - 6, hy - 10, 12, 2); ctx.fillRect(hx - 6, hy + 8, 12, 2);
   ctx.strokeStyle = '#e8c98a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx - 5, hy - 8); ctx.lineTo(hx + 5, hy - 8); ctx.lineTo(hx, hy); ctx.lineTo(hx + 5, hy + 8); ctx.lineTo(hx - 5, hy + 8); ctx.lineTo(hx, hy); ctx.closePath(); ctx.stroke();
   const frac = tl / game.startTime;
@@ -212,14 +212,15 @@ function controlsHelp(y) {
 }
 
 // ---------- 标题画面 ----------
-const STARS = Array.from({ length: 140 }, () => ({ x:Math.random() * VW, y:Math.random() * VH * 0.6, s:Math.random() * 1.6 + 0.3, p:Math.random() * 6 }));
-const SAND = Array.from({ length: 90 }, () => ({ x:Math.random() * VW, y:rand(300, VH), v:rand(60, 200), s:rand(0.6, 2) }));
+const STARS = Array.from({ length: 200 }, () => ({ x:Math.random() * 1400, y:Math.random() * VH * 0.6, s:Math.random() * 1.6 + 0.3, p:Math.random() * 6 }));
+const SAND = Array.from({ length: 120 }, () => ({ x:Math.random() * 1400, y:rand(300, VH), v:rand(60, 200), s:rand(0.6, 2) }));
 const titleScarf = makeScarf(); let titleHead = null;
 function skyScene(t) {
   const g = ctx.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, '#07061a'); g.addColorStop(0.45, '#2b1745'); g.addColorStop(0.72, '#a2433a'); g.addColorStop(0.85, '#e7894a');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   for (const s of STARS) { ctx.fillStyle = `rgba(255,250,230,${0.4 + 0.5 * Math.sin(t * 2 + s.p) ** 2})`; ctx.fillRect(s.x, s.y, s.s, s.s); }
+  ctx.save(); ctx.translate((VW - 960) / 2, 0); // 月亮和远方城池居中
   const mg = ctx.createRadialGradient(720, 150, 20, 720, 150, 140); mg.addColorStop(0, 'rgba(255,230,180,0.35)'); mg.addColorStop(1, 'rgba(255,230,180,0)');
   ctx.fillStyle = mg; ctx.fillRect(560, 0, 320, 300);
   ctx.fillStyle = '#f8e6b8'; ctx.beginPath(); ctx.arc(720, 150, 46, 0, 7); ctx.fill();
@@ -233,6 +234,7 @@ function skyScene(t) {
   const tower = (x, w, h) => { ctx.fillRect(x - w / 2, base - 40 - h, w, h); ctx.beginPath(); ctx.moveTo(x - w / 2 - 3, base - 40 - h); ctx.lineTo(x, base - 40 - h - 22); ctx.lineTo(x + w / 2 + 3, base - 40 - h); ctx.fill(); };
   tower(470, 10, 110); tower(600, 14, 190); tower(790, 10, 90);
   ctx.fillStyle = 'rgba(255,190,110,0.8)'; ctx.fillRect(598, base - 200, 4, 6); ctx.fillRect(538, base - 70, 4, 6);
+  ctx.restore();
   // 沙丘
   const dune = (y, amp, col, sp, ph) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, VH); for (let x = 0; x <= VW; x += 16) ctx.lineTo(x, y + Math.sin(x * 0.006 + ph + t * sp) * amp + Math.sin(x * 0.017 + ph) * amp * 0.3); ctx.lineTo(VW, VH); ctx.fill(); };
   dune(395, 14, '#5a2a2e', 0.02, 1); dune(440, 20, '#7a3a2a', 0.03, 3); dune(500, 24, '#3a1a1c', 0.04, 5);
@@ -242,7 +244,7 @@ function drawTitle() {
   const t = game.time;
   skyScene(t);
   // 主角剪影
-  const hx = 220, hy = 498 + Math.sin(220 * 0.006 + 5 + t * 0.04) * 24 + Math.sin(220 * 0.017 + 5) * 7;
+  const hx = 220 + (VW - 960) / 2, hy = 498 + Math.sin(hx * 0.006 + 5 + t * 0.04) * 24 + Math.sin(hx * 0.017 + 5) * 7;
   updateScarf(titleScarf, titleHead, 1, 60, game.dt || 0.016, t);
   drawScarf(ctx, titleScarf, PAL_HERO.scarf);
   titleHead = drawFigure(ctx, hx, hy, 1, Object.assign({}, POSE.stand, { bob:Math.sin(t * 2) * .5, lean:.04 }), PAL_HERO, { scale:1.6 });
@@ -318,6 +320,8 @@ function update(dt) {
 let viewW = 0, viewH = 0;
 function resize() {
   const v = TOUCH.view(); viewW = v.w; viewH = v.h;
+  const nvw = Math.round(clamp(VH * v.w / Math.max(1, v.h), 960, 1400));
+  if (nvw !== VW) { VW = nvw; vignette = null; }
   const scale = Math.min(v.w / VW, v.h / VH);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   S = clamp(scale * dpr, 1, 3);

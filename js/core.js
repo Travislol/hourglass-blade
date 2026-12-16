@@ -1,5 +1,7 @@
 'use strict';
-const VW = 960, VH = 560, TS = 40;
+// VW 随屏幕宽高比变化（960~1400），手机横屏时画面铺满不留黑边；VH 固定
+let VW = 960;
+const VH = 560, TS = 40;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const light = document.createElement('canvas'), lightCtx = light.getContext('2d');
 let S = 1, RS = 1;
