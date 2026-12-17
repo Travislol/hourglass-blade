@@ -397,6 +397,8 @@ function updateWorld(dt, control) {
   // 落刃
   for (const pd of L.pends) {
     const B = bladeInfo(pd, game.time);
+    // 落下前从槽口簌簌落沙，提醒节奏
+    if (B.k === 0 && B.untilSlam < BLADE_WARN && Math.random() < dt * 25) addP({ x:B.x + rand(-8, 8), y:B.top + 5, vx:rand(-8, 8), vy:rand(20, 60), g:500, life:rand(0.25, 0.45), size:rand(1.2, 2.2), color:'#d8b878' });
     if (B.k > 0 && pd.lastK === 0 && Math.abs(B.x - p.px) < 500) { SFX.play('swish'); }
     if (B.k === 1 && pd.lastK < 1 && Math.abs(B.x - p.px) < 500) { SFX.play('land'); sparks(B.x, B.bottom, 5, '#ffd8a0'); }
     pd.lastK = B.k;
@@ -484,6 +486,14 @@ function updateWorld(dt, control) {
     for (const s of L.spikes) {
       const d = (s.tc * TS + 20 - p.px) * p.face;
       if (!s.trig && d > 100 && d < 380 && Math.abs((s.tr + 1) * TS - p.py) < 6) { sw[game.level] = true; showMsg('小心！前方地缝里藏着尖刺，走近就会弹出——远跳越过去', 4.5); break; }
+    }
+  }
+  // 落刃：同样每局每关第一次走近时提示一次
+  const bk = 'b' + game.level;
+  if (!sw[bk] && p.state === 'ground' && game.msgT < 0.5) {
+    for (const pd of L.pends) {
+      const d = (pd.tc * TS + 20 - p.px) * p.face;
+      if (d > 100 && d < 420 && Math.abs((pd.tr + 1) * TS - p.py) < 6) { sw[bk] = true; showMsg('小心头顶落刃！槽口变红、落沙就要砸下——等它升起再冲过去', 4.5); break; }
     }
   }
   updateParticles(dt);

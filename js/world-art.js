@@ -304,8 +304,14 @@ function drawBlade(c, pd, time) {
   c.fillStyle = '#1c1915'; c.fillRect(x - 15, top - 2, 30, 7);
   c.fillStyle = '#3a342d'; c.fillRect(x - 13, top, 3, 80); c.fillRect(x + 10, top, 3, 80);
   c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x - 13, top, 1, 80); c.fillRect(x + 10, top, 1, 80);
-  // 预警：即将落下时槽口发光
-  if (B.k === 0 && B.untilSlam < 0.35) { c.fillStyle = `rgba(255,120,60,${0.6 * (1 - B.untilSlam / 0.35)})`; c.fillRect(x - 10, top + 3, 20, 2); }
+  // 槽口里藏着的刀刃下沿：收起时也看得到一线寒光
+  c.fillStyle = '#9aa3ab'; c.fillRect(x - 9, top + 3, 18, 2);
+  // 预警：落下前 0.6 秒槽口和两侧轨道越来越红
+  if (B.k === 0 && B.untilSlam < BLADE_WARN) {
+    const w = 1 - B.untilSlam / BLADE_WARN;
+    c.fillStyle = `rgba(255,110,50,${0.35 + 0.6 * w})`; c.fillRect(x - 14, top + 1, 28, 5);
+    c.fillStyle = `rgba(255,90,40,${0.5 * w})`; c.fillRect(x - 13, top, 3, 80 * w); c.fillRect(x + 10, top, 3, 80 * w);
+  }
   const bot = B.bottom, h = bot - top;
   if (h > 3) {
     const g = c.createLinearGradient(x - 10, 0, x + 10, 0); g.addColorStop(0, '#7d868f'); g.addColorStop(0.5, '#e9eef2'); g.addColorStop(1, '#6b737b');
@@ -314,6 +320,18 @@ function drawBlade(c, pd, time) {
     c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(x - 1, top + 10, 1, Math.max(0, h - 16));
   }
   if (B.k === 1 && B.cyc < BLADE_OPEN + BLADE_SLAM + 0.06) { c.fillStyle = 'rgba(255,230,180,0.5)'; c.fillRect(x - 14, bot - 2, 28, 2); }
+}
+const BLADE_WARN = 0.6;
+// 落刃正下方的地面：刀痕 + 血迹，落下前一刻地面泛红（画在人物下层）
+function drawBladeMark(c, pd, time) {
+  const B = bladeInfo(pd, time), x = B.x, y = B.top + 80;
+  c.fillStyle = 'rgba(110,14,10,0.5)'; c.beginPath(); c.ellipse(x, y - 1, 22, 3, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#0e0c0a'; c.fillRect(x - 10, y - 3, 20, 3);
+  c.fillStyle = 'rgba(0,0,0,0.6)'; for (const o of [-14, 13]) c.fillRect(x + o, y - 2, 2, 2);
+  if (B.k === 0 && B.untilSlam < BLADE_WARN) {
+    const w = 1 - B.untilSlam / BLADE_WARN;
+    c.fillStyle = `rgba(255,70,40,${0.45 * w})`; c.fillRect(x - 16, y - 4, 32, 4);
+  }
 }
 
 function drawPotion(c, p, time) {
