@@ -84,6 +84,11 @@ const TOUCH = { on:false, rot:false };
   };
   // 屏幕上的位移 → 排版（游戏画面）里的位移
   TOUCH.toLayout = (dx, dy) => TOUCH.rot ? { x:dy, y:-dx } : { x:dx, y:dy };
+  // 左右两侧被按键挡住的宽度（排版像素）：左 = 方向盘，右 = 攻 / 挡 键
+  TOUCH.cover = () => {
+    const v = n => parseFloat(root.style.getPropertyValue(n)) || 0;
+    return { l:14 + v('--sl') + v('--pad') + 8, r:16 + v('--sr') + v('--btn') * 2.1 + 8 };
+  };
   sizeControls();
 
   function enable() {
@@ -110,21 +115,48 @@ const TOUCH = { on:false, rot:false };
   const inMenu = () => typeof game === 'undefined' || game.mode !== 'play' || (player && player.state === 'dead');
   const inSlotList = () => typeof menu !== 'undefined' && (game.mode === 'title' || game.mode === 'pause') && menu.view !== 'main';
 
+  // ---- 触摸跟踪 ----
+  // 用 Touch Events 按手指 identifier 跟踪。iOS 上手指滑出屏幕边缘（左下角是系统手势区）时
+  // 松手事件有时根本不来，方向 / 按键就会卡住。所以每次收到任何触摸事件都对照 e.touches
+  // （当前真正还在屏幕上的手指），不在其中的一律当作已松开。
+  const live = new Map(); // identifier → { move(t), end() }
+  const endTouch = id => { const h = live.get(id); if (h) { live.delete(id); h.end(); } };
+  const endAll = () => { for (const id of [...live.keys()]) endTouch(id); };
+  function reconcile(list) {
+    const alive = new Set(); for (let i = 0; i < list.length; i++) alive.add(list[i].identifier);
+    for (const id of [...live.keys()]) if (id !== 'mouse' && !alive.has(id)) endTouch(id);
+  }
+  document.addEventListener('touchstart', e => reconcile(e.touches), { capture:true, passive:true });
+  document.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) { const h = live.get(t.identifier); if (h && h.move) h.move(t); }
+    reconcile(e.touches);
+  }, { capture:true, passive:true });
+  const touchUp = e => { for (const t of e.changedTouches) endTouch(t.identifier); reconcile(e.touches); };
+  document.addEventListener('touchend', touchUp, { capture:true, passive:true });
+  document.addEventListener('touchcancel', touchUp, { capture:true, passive:true });
+  addEventListener('blur', endAll); addEventListener('pagehide', endAll);
+  // 电脑上用鼠标点也能用（调试用）
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const h = live.get('mouse'); if (h && h.move) h.move(e); } });
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') endTouch('mouse'); });
+  // start(t) 在手指按下时调用，返回 { move, end }
+  function onTouch(el, start) {
+    el.addEventListener('touchstart', e => {
+      e.preventDefault(); enable(); unlockAudio();
+      for (const t of e.changedTouches) if (!live.has(t.identifier)) live.set(t.identifier, start(t));
+    }, { passive:false });
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return;
+      e.preventDefault(); unlockAudio(); endTouch('mouse'); live.set('mouse', start(e));
+    });
+  }
+
   // ---- 普通按钮（每个按钮可被独立手指按住，支持多点触控） ----
   function bindButton(el, onDown, onUp) {
-    const ids = new Set();
-    el.addEventListener('pointerdown', e => {
-      e.preventDefault(); enable(); unlockAudio();
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      if (!ids.size) { el.classList.add('dn'); onDown(); buzz(); }
-      ids.add(e.pointerId);
+    let n = 0;
+    onTouch(el, () => {
+      if (!n++) { el.classList.add('dn'); onDown(); buzz(); }
+      return { end() { if (n > 0 && !--n) { el.classList.remove('dn'); onUp && onUp(); } } };
     });
-    const up = e => {
-      if (!ids.delete(e.pointerId)) return;
-      if (!ids.size) { el.classList.remove('dn'); onUp && onUp(); }
-    };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('lostpointercapture', up);
   }
   bindButton($('tc-jump'), () => { press('jump'); pressed.enter = true; }, () => release('jump'));
   bindButton($('tc-atk'), () => press('atk'), () => release('atk'));
@@ -159,7 +191,7 @@ const TOUCH = { on:false, rot:false };
     dx /= d; dy /= d;
     // 8 等分扇区：与轴夹角 < 67.5° 即算该方向
     if (dx > 0.38) out.set.add('right'); else if (dx < -0.38) out.set.add('left');
-    if (dy > 0.38) out.set.add('down'); else if (dy < -0.38) out.set.add('up');
+    if (dy > 0.55) out.set.add('down'); else if (dy < -0.38) out.set.add('up'); // ↓ 要推得更明确，免得奔跑时拇指下垂误触蹲下
     return out;
   }
   const padOwned = {};
@@ -178,18 +210,14 @@ const TOUCH = { on:false, rot:false };
     knob.style.transform = `translate(${kx}px,${ky}px)`;
     pad.classList.toggle('dn', padTouches.size > 0);
   }
-  pad.addEventListener('pointerdown', e => {
-    e.preventDefault(); enable(); unlockAudio();
-    try { pad.setPointerCapture(e.pointerId); } catch (_) {}
-    padTouches.set(e.pointerId, padDirs(e)); applyPad();
+  onTouch(pad, t => {
+    const key = {}; padTouches.set(key, padDirs(t)); applyPad();
+    return { move(t2) { padTouches.set(key, padDirs(t2)); applyPad(); }, end() { padTouches.delete(key); applyPad(); } };
   });
-  pad.addEventListener('pointermove', e => { if (padTouches.has(e.pointerId)) { padTouches.set(e.pointerId, padDirs(e)); applyPad(); } });
-  const padUp = e => { if (padTouches.delete(e.pointerId)) applyPad(); };
-  pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp); pad.addEventListener('lostpointercapture', padUp);
 
   // 切到后台时松开所有触控
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { padTouches.clear(); applyPad(); for (const k of ['jump', 'atk', 'blk']) release(k); root.querySelectorAll('.dn').forEach(n => n.classList.remove('dn')); }
+    if (document.hidden) { endAll(); padTouches.clear(); applyPad(); for (const k of ['jump', 'atk', 'blk']) release(k); root.querySelectorAll('.dn').forEach(n => n.classList.remove('dn')); }
   });
 
   // ---- 按钮文字随界面切换 ----

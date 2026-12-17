@@ -6,7 +6,7 @@ function loadLevel(i, quick) {
   player = newPlayer(lvl.start.x, lvl.start.y);
   player.hp = game.maxHp;
   particles.length = 0; game.hintIdx = 0; game.flashes.length = 0; game.msgT = 0;
-  cam.x = clamp(player.px - VW / 2, 0, lvl.w * TS - VW);
+  cam.x = clamp(player.px - VW / 2, camLo(), camHi(lvl));
   game.mode = quick ? 'play' : 'intro'; game.introT = 0; game.fadeIn = 1;
 }
 function startGame() {
@@ -80,7 +80,7 @@ function render() {
   ctx.save();
   if (game.shake > 0) ctx.translate(rand(-1, 1) * game.shake * 9, rand(-1, 1) * game.shake * 9);
   const sx = Math.round(cam.x * RS);
-  ctx.drawImage(lvl.static, sx, 0, Math.round(VW * RS), Math.round(VH * RS), 0, 0, VW, VH);
+  ctx.drawImage(lvl.static, sx + STATIC_PAD * TS * RS, 0, Math.round(VW * RS), Math.round(VH * RS), 0, 0, VW, VH);
   const cx = sx / RS;
   ctx.save(); ctx.translate(-cx, 0);
   const vis = (x) => x > cx - 120 && x < cx + VW + 120;
@@ -327,6 +327,10 @@ function resize() {
   S = clamp(scale * dpr, 1, 3);
   cv.width = Math.round(VW * S); cv.height = Math.round(VH * S);
   cv.style.width = Math.round(VW * scale) + 'px'; cv.style.height = Math.round(VH * scale) + 'px';
+  // 触屏按键挡住的宽度（换算成游戏像素），镜头可以越过关卡两端这么多
+  const cov = TOUCH.on ? TOUCH.cover() : { l:0, r:0 };
+  CAM_PAD.l = Math.round(Math.min(STATIC_PAD * TS, cov.l / scale));
+  CAM_PAD.r = Math.round(Math.min(STATIC_PAD * TS, cov.r / scale));
   light.width = cv.width; light.height = cv.height;
   const nrs = Math.min(2, Math.max(1, Math.round(S)));
   if (nrs !== RS) { RS = nrs; if (lvl) lvl.static = buildStatic(lvl); }

@@ -481,7 +481,7 @@ function updateWorld(dt, control) {
   updateParticles(dt);
   for (let i = game.flashes.length - 1; i >= 0; i--) { game.flashes[i].t -= dt; if (game.flashes[i].t <= 0) game.flashes.splice(i, 1); }
   // 镜头
-  const target = clamp(p.px - VW / 2 + p.face * 70, 0, L.w * TS - VW);
+  const target = clamp(p.px - VW / 2 + p.face * 70, camLo(), camHi(L));
   cam.x += (target - cam.x) * Math.min(1, dt * 4);
-  cam.x = clamp(cam.x, 0, L.w * TS - VW);
+  cam.x = clamp(cam.x, camLo(), camHi(L));
 }

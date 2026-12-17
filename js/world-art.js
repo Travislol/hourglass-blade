@@ -8,14 +8,14 @@ const THEMES = [
 
 // ---------- 静态层（背景墙 + 实心石块 + 装饰），每关预渲染一次 ----------
 function buildStatic(L) {
-  const cw = L.w * TS, cnv = document.createElement('canvas');
+  const P = STATIC_PAD, cw = (L.w + 2 * P) * TS, cnv = document.createElement('canvas');
   cnv.width = Math.ceil(cw * RS); cnv.height = Math.ceil(VH * RS);
-  const c = cnv.getContext('2d'); c.setTransform(RS, 0, 0, RS, 0, 0);
+  const c = cnv.getContext('2d'); c.setTransform(RS, 0, 0, RS, P * TS * RS, 0); // 关卡 x=0 在图中偏移 P 格
   const th = THEMES[L.theme];
   const sol = (x, y) => (x < 0 || x >= L.w || y < 0) ? true : (y >= ROWS ? false : L.t[y * L.w + x] === 1);
   const grd = c.createLinearGradient(0, 0, 0, VH);
   grd.addColorStop(0, rgb(th.bg, -8)); grd.addColorStop(1, rgb(th.bg, -22));
-  c.fillStyle = grd; c.fillRect(0, 0, cw, VH);
+  c.fillStyle = grd; c.fillRect(-P * TS, 0, cw, VH);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < L.w; x++) if (!sol(x, y)) bgTile(c, x, y, th);
   for (let x = 0; x < L.w; x++) for (let s = 1; s <= 4; s++) {
     const r1 = 3 * s - 2, r2 = 3 * s - 1;
@@ -30,7 +30,7 @@ function buildStatic(L) {
     if (sol(x - 1, y)) { const g = c.createLinearGradient(px, 0, px + 18, 0); g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, 18, TS); }
     if (sol(x + 1, y)) { const g = c.createLinearGradient(px + TS, 0, px + TS - 18, 0); g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px + TS - 18, py, 18, TS); }
   }
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < L.w; x++) if (sol(x, y)) solidTile(c, x, y, th, sol);
+  for (let y = 0; y < ROWS; y++) for (let x = -P; x < L.w + P; x++) if (sol(x, y)) solidTile(c, x, y, th, sol);
   for (const t of L.torches) torchBracket(c, t.x, t.y, th);
   return cnv;
 }

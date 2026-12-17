@@ -58,7 +58,7 @@ function applySnapshot(s) {
   s.potions.forEach((t, i) => { if (L.potions[i]) L.potions[i].taken = t; });
   L.plateDone = s.plateDone; if (L.exit) L.exit.open = s.exitOpen;
   game.hintIdx = s.hintIdx;
-  cam.x = clamp(p.px - VW / 2, 0, L.w * TS - VW);
+  cam.x = clamp(p.px - VW / 2, camLo(), camHi(L));
 }
 
 // 能否在当前时刻存档；返回 null 表示可以，否则返回原因
