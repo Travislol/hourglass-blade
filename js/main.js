@@ -130,6 +130,7 @@ function drawLighting(cx, th) {
   hole(player.px - cx, player.py - 30, 170, 0.7);
   if (lvl.exit && lvl.exit.open > 0) hole(lvl.exit.tc * TS + 20 - cx, (lvl.exit.tr + 1) * TS - 40, 200, lvl.exit.open);
   for (const s of lvl.spikes) hole(s.tc * TS + 20 - cx, (s.tr + 1) * TS - 6, 46, 0.4); // 尖刺处微光，黑暗中也能看到
+  for (const lo of lvl.looseList) if (lo.state < 2) hole(lo.tc * TS + 20 - cx, lo.tr * TS + 10, 44, 0.3); // 松动地板微光
   for (const pd of lvl.pends) { const B = bladeInfo(pd, game.time); hole(B.x - cx, B.top + 40, 55, B.k === 0 && B.untilSlam < BLADE_WARN ? 0.7 : 0.4); } // 落刃处微光，预警时更亮
   for (const po of lvl.potions) if (!po.taken) hole(po.tc * TS + 20 - cx, (po.tr + 1) * TS - 8, 50, 0.6);
   for (const f of game.flashes) hole(f.x - cx, f.y, 120, f.t * 4);

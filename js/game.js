@@ -419,6 +419,8 @@ function updateWorld(dt, control) {
   }
   // 松动地板
   for (const lo of L.looseList) {
+    // 没踩时底下也会偶尔掉一点灰
+    if (lo.state === 0 && Math.random() < dt * 1.2 && Math.abs(lo.tc * TS - p.px) < VW) addP({ x:lo.tc * TS + rand(4, 36), y:lo.tr * TS + TS, vy:20, g:300, life:0.7, size:1.6, color:'rgba(170,155,130,0.7)' });
     if (lo.state === 1) { lo.t += dt; if (Math.random() < dt * 20) addP({ x:lo.tc * TS + rand(4, 36), y:lo.tr * TS + TS, vy:40, g:400, life:0.6, size:2, color:'rgba(150,140,120,0.8)' }); if (lo.t > 0.5) { lo.state = 2; lo.vy = 0; } }
     else if (lo.state === 2) {
       lo.vy = Math.min(lo.vy + 1800 * dt, 900); lo.y += lo.vy * dt;
@@ -494,6 +496,14 @@ function updateWorld(dt, control) {
     for (const pd of L.pends) {
       const d = (pd.tc * TS + 20 - p.px) * p.face;
       if (d > 100 && d < 420 && Math.abs((pd.tr + 1) * TS - p.py) < 6) { sw[bk] = true; showMsg('小心头顶落刃！槽口变红、落沙就要砸下——等它升起再冲过去', 4.5); break; }
+    }
+  }
+  // 松动地板：同样每局每关第一次走近时提示一次
+  const lk = 'l' + game.level;
+  if (!sw[lk] && p.state === 'ground' && game.msgT < 0.5) {
+    for (const lo of L.looseList) {
+      const d = (lo.tc * TS + 20 - p.px) * p.face;
+      if (lo.state === 0 && d > 100 && d < 380 && Math.abs(lo.tr * TS - p.py) < 6) { sw[lk] = true; showMsg('注意脚下！裂开、掉灰的地板一踩就会塌——别停，快速跑过去', 4.5); break; }
     }
   }
   updateParticles(dt);

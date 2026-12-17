@@ -355,12 +355,17 @@ function drawLooseTile(c, lo, th, time) {
   if (lo.state === 3) return;
   let x = lo.tc * TS, y = lo.y;
   if (lo.state === 1) { x += rand(-1.5, 1.5); y += rand(-1, 1.5); }
+  // 没踩时也会隔几秒轻轻晃一下
+  else if (lo.state === 0 && Math.sin(time * 1.3 + lo.tc * 2.1) > 0.97) { x += rand(-0.8, 0.8); y += rand(-0.3, 0.6); }
   c.fillStyle = rgb(th.mortar); c.fillRect(x, y, TS, TS);
   stoneBricks(c, x, y, lo.tc, lo.tr, th);
   floorLip(c, x, y, lo.tc, lo.tr, th);
-  c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1; c.beginPath();
-  c.moveTo(x + 8, y + 2); c.lineTo(x + 14, y + 12); c.lineTo(x + 11, y + 22); c.moveTo(x + 28, y + 3); c.lineTo(x + 25, y + 15); c.stroke();
-  c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(x, y, 1, TS); c.fillRect(x + TS - 1, y, 1, TS);
+  // 明显的裂纹（亮边 + 暗缝），两侧和上沿有黑色缝隙
+  const crack = (dx, dy) => { c.beginPath(); c.moveTo(x + 6 + dx, y + 1 + dy); c.lineTo(x + 14 + dx, y + 11 + dy); c.lineTo(x + 10 + dx, y + 23 + dy); c.lineTo(x + 16 + dx, y + 34 + dy);
+    c.moveTo(x + 14 + dx, y + 11 + dy); c.lineTo(x + 24 + dx, y + 14 + dy); c.moveTo(x + 30 + dx, y + 1 + dy); c.lineTo(x + 26 + dx, y + 14 + dy); c.lineTo(x + 31 + dx, y + 26 + dy); c.stroke(); };
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,240,210,0.22)'; crack(0.8, 0.8);
+  c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,0.8)'; crack(0, 0);
+  c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(x, y, 2, TS); c.fillRect(x + TS - 2, y, 2, TS); c.fillRect(x, y, TS, 1.5);
 }
 function drawRubble(c, r, th) {
   for (let i = 0; i < 7; i++) {
