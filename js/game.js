@@ -478,6 +478,14 @@ function updateWorld(dt, control) {
   // 提示
   const hints = L.def.hints;
   if (hints && game.hintIdx < hints.length && p.px > hints[game.hintIdx][0] * TS) { showMsg(hints[game.hintIdx][1], 5); game.hintIdx++; }
+  // 尖刺陷阱：每局每关第一次走近时提示一次
+  const sw = game.spikeWarned || (game.spikeWarned = {});
+  if (!sw[game.level] && p.state === 'ground' && game.msgT < 0.5) {
+    for (const s of L.spikes) {
+      const d = (s.tc * TS + 20 - p.px) * p.face;
+      if (!s.trig && d > 100 && d < 380 && Math.abs((s.tr + 1) * TS - p.py) < 6) { sw[game.level] = true; showMsg('小心！前方地缝里藏着尖刺，走近就会弹出——远跳越过去', 4.5); break; }
+    }
+  }
   updateParticles(dt);
   for (let i = game.flashes.length - 1; i >= 0; i--) { game.flashes[i].t -= dt; if (game.flashes[i].t <= 0) game.flashes.splice(i, 1); }
   // 镜头

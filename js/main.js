@@ -10,7 +10,7 @@ function loadLevel(i, quick) {
   game.mode = quick ? 'play' : 'intro'; game.introT = 0; game.fadeIn = 1;
 }
 function startGame() {
-  game.maxHp = 3; game.timeLeft = 3600; game.startTime = 3600;
+  game.maxHp = 3; game.timeLeft = 3600; game.startTime = 3600; game.spikeWarned = {};
   loadLevel(0); autoSave();
 }
 
@@ -128,6 +128,7 @@ function drawLighting(cx, th) {
   for (const t of lvl.torches) hole(t.x - cx, t.y, 230 + Math.sin(game.time * 11 + t.f) * 8, 1);
   hole(player.px - cx, player.py - 30, 170, 0.7);
   if (lvl.exit && lvl.exit.open > 0) hole(lvl.exit.tc * TS + 20 - cx, (lvl.exit.tr + 1) * TS - 40, 200, lvl.exit.open);
+  for (const s of lvl.spikes) hole(s.tc * TS + 20 - cx, (s.tr + 1) * TS - 6, 46, 0.4); // 尖刺处微光，黑暗中也能看到
   for (const po of lvl.potions) if (!po.taken) hole(po.tc * TS + 20 - cx, (po.tr + 1) * TS - 8, 50, 0.6);
   for (const f of game.flashes) hole(f.x - cx, f.y, 120, f.t * 4);
   lc.globalCompositeOperation = 'source-over';

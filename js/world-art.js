@@ -272,12 +272,17 @@ function drawPlate(c, p, time) {
 
 function drawSpikes(c, s) {
   const x = s.tc * TS, y = (s.tr + 1) * TS, e = s.ext;
-  c.fillStyle = '#26221e'; c.fillRect(x + 3, y - 3, 34, 3);
-  if (e < 0.02) return;
+  // 收起时也要看得出来：铁格栅 + 一排露出的刺尖，隔几秒闪一下寒光
+  c.fillStyle = 'rgba(110,14,10,0.55)'; c.beginPath(); c.ellipse(x + 20, y - 1, 27, 3.2, 0, 0, Math.PI * 2); c.fill(); // 干涸的血迹
+  c.fillStyle = '#1a1714'; c.fillRect(x + 2, y - 5, 36, 5);
+  c.fillStyle = '#6b6258'; c.fillRect(x + 2, y - 5, 36, 1.5);
+  c.fillStyle = '#0a0908'; for (let i = 0; i < 5; i++) c.fillRect(x + 4.5 + i * 7, y - 3.5, 3, 2.5);
+  const glint = Math.max(0, Math.sin(game.time * 2.2 + s.tc * 1.7)) ** 12;
   for (let i = 0; i < 5; i++) {
-    const sx = x + 6 + i * 7, hh = (24 + (i % 2) * 4) * e;
+    const sx = x + 6 + i * 7, hh = Math.max(8, (24 + (i % 2) * 4) * e);
     const g = c.createLinearGradient(sx - 2.5, 0, sx + 2.5, 0); g.addColorStop(0, '#cfd6dd'); g.addColorStop(1, '#5d646c');
     c.fillStyle = g; c.beginPath(); c.moveTo(sx - 2.6, y - 2); c.lineTo(sx, y - 2 - hh); c.lineTo(sx + 2.6, y - 2); c.closePath(); c.fill();
+    if (glint > 0.05 && e < 0.5) { c.fillStyle = 'rgba(255,240,220,' + glint + ')'; c.fillRect(sx - 1, y - 2 - hh, 2, 2); }
   }
 }
 
