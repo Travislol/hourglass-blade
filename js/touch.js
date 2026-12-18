@@ -19,7 +19,7 @@ const TOUCH = { on:false, rot:false };
   #tc .b span{font-size:.62em;opacity:.7;margin-top:2px}
   #tc .b.hid{opacity:.25}
   #tc-pad.dn{background:radial-gradient(circle,rgba(120,84,40,.3),rgba(30,18,8,.35))}
-  #tc-pad{left:calc(14px + var(--sl,0px));bottom:calc(16px + var(--sb,0px));
+  #tc-pad{left:calc(54px + var(--sl,0px));bottom:calc(16px + var(--sb,0px));
       width:var(--pad);height:var(--pad)}
   #tc-pad i{position:absolute;font-style:normal;font-size:calc(var(--pad)*.13);color:rgba(255,236,196,.75);transition:color .05s}
   #tc-pad i.dn{color:#ffd98a;text-shadow:0 0 8px #ffb040}
@@ -87,7 +87,7 @@ const TOUCH = { on:false, rot:false };
   // 左右两侧被按键挡住的宽度（排版像素）：左 = 方向盘，右 = 攻 / 挡 键
   TOUCH.cover = () => {
     const v = n => parseFloat(root.style.getPropertyValue(n)) || 0;
-    return { l:14 + v('--sl') + v('--pad') + 8, r:16 + v('--sr') + v('--btn') * 2.1 + 8 };
+    return { l:54 + v('--sl') + v('--pad') + 8, r:16 + v('--sr') + v('--btn') * 2.1 + 8 };
   };
   sizeControls();
 

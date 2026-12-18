@@ -155,7 +155,7 @@ function drawHUD() {
   ctx.fillStyle = g; ctx.fillRect(0, VH - 40, VW, 40);
   const low = player.hp <= 1 && player.state !== 'dead';
   // 触屏模式：左下被方向盘、右下被按键挡住，生命和计时挪到底部中间
-  const T = TOUCH.on, hx0 = T ? VW / 2 - 108 - (game.maxHp - 1) * 22 : 24;
+  const T = TOUCH.on, hx0 = T ? Math.max(VW / 2 - 108 - (game.maxHp - 1) * 22, CAM_PAD.l + 20) : 24; // 触屏：心形别压到方向盘
   for (let i = 0; i < game.maxHp; i++) {
     const x = hx0 + i * 22, y = VH - 18, full = i < player.hp;
     const pulse = low && full ? 1 + Math.sin(game.time * 10) * 0.15 : 1;

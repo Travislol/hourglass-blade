@@ -4,7 +4,7 @@ let VW = 960;
 const VH = 560, TS = 40;
 // 关卡背景图左右各多画 STATIC_PAD 格实心墙；触屏模式下镜头可越过关卡两端 CAM_PAD 像素，
 // 这样关卡开头 / 结尾的主角不会被方向盘或按键挡住
-const STATIC_PAD = 8, CAM_PAD = { l:0, r:0 };
+const STATIC_PAD = 10, CAM_PAD = { l:0, r:0 };
 const camLo = () => -CAM_PAD.l;
 const camHi = L => L.w * TS - VW + CAM_PAD.r;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
