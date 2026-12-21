@@ -5,12 +5,13 @@ function loadLevel(i, quick) {
   game.level = i; lvl = parseLevel(i);
   player = newPlayer(lvl.start.x, lvl.start.y);
   player.hp = game.maxHp;
-  particles.length = 0; game.hintIdx = 0; game.flashes.length = 0; game.msgT = 0;
+  particles.length = 0; bolts.length = 0; game.weaponToast = null; game.hintIdx = 0; game.flashes.length = 0; game.msgT = 0;
   cam.x = clamp(player.px - VW / 2, camLo(), camHi(lvl));
   game.mode = quick ? 'play' : 'intro'; game.introT = 0; game.fadeIn = 1;
 }
 function startGame() {
   game.maxHp = 3; game.timeLeft = 3600; game.startTime = 3600; game.spikeWarned = {};
+  game.weapons = [0]; game.weapon = 0; game.vampHits = 0;
   loadLevel(0); autoSave();
 }
 
@@ -88,6 +89,7 @@ function render() {
   if (lvl.exit && vis(lvl.exit.tc * TS)) drawExit(ctx, lvl.exit, game.time, th);
   for (const pl of lvl.plates) if (vis(pl.tc * TS)) drawPlate(ctx, pl, game.time);
   for (const po of lvl.potions) if (vis(po.tc * TS)) drawPotion(ctx, po, game.time);
+  if (lvl.weapon && vis(lvl.weapon.tc * TS)) drawWeaponPickup(ctx, lvl.weapon, game.time);
   for (const s of lvl.spikes) if (vis(s.tc * TS)) drawSpikes(ctx, s);
   for (const pd of lvl.pends) if (vis(pd.tc * TS)) drawBladeMark(ctx, pd, game.time);
   for (const r of lvl.rubble) if (vis(r.x)) drawRubble(ctx, r, th);
@@ -109,10 +111,12 @@ function render() {
   drawScarf(ctx, p.scarf, PAL_HERO.scarf);
   const [PP, po] = playerPose(p);
   if (p.inv > 0 && p.state !== 'dead' && Math.floor(p.inv * 20) % 2) po.alpha = 0.45;
-  const head = drawFigure(ctx, p.px, p.py - (p.state === 'dead' ? 6 : 0), p.face, PP, PAL_HERO, po);
+  const Wc = curWeapon(); po.wshape = Wc.shape; po.wglow = Wc.glow; po.wbig = Wc.big;
+  const head = drawFigure(ctx, p.px, p.py - (p.state === 'dead' ? 6 : 0), p.face, PP, Wc.pal, po);
   if (p.state !== 'dead') p.head = head;
   for (const g of lvl.gates) if (vis(g.tc * TS)) drawGate(ctx, g);
   for (const pd of lvl.pends) if (vis(pd.tc * TS)) drawBlade(ctx, pd, game.time);
+  drawWeaponFx(ctx, game.time);
   drawParticles(ctx);
   ctx.restore();
   drawLighting(cx, th);
@@ -183,6 +187,7 @@ function drawHUD() {
   const frac = tl / game.startTime;
   ctx.fillStyle = '#f2c86a'; ctx.beginPath(); ctx.moveTo(hx - 4 * frac, hy - 1 - 6 * frac); ctx.lineTo(hx + 4 * frac, hy - 1 - 6 * frac); ctx.lineTo(hx, hy); ctx.fill();
   ctx.beginPath(); ctx.moveTo(hx - 4, hy + 7); ctx.lineTo(hx + 4, hy + 7); ctx.lineTo(hx, hy + 7 - 6 * (1 - frac)); ctx.fill();
+  drawWeaponHUD(ctx);
   if (game.msgT > 0) {
     const a = Math.min(1, game.msgT * 2);
     ctx.font = `600 17px ${FONT_SERIF}`; ctx.textAlign = 'center';
@@ -224,7 +229,7 @@ function drawOverlays() {
   if (game.mode === 'complete') { const a = clamp(game.completeT / 1.2, 0, 1); ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, VW, VH); if (a > 0.6) centerText('— 关卡完成 —', VH / 2, '700 30', '#d6a240', FONT_SERIF, (a - 0.6) / 0.4); }
 }
 function controlsHelp(y) {
-  const lines = ['← →  移动（Shift 慢走）    ↑ / 空格  跳跃 · 攀爬 · 进门    ↓  蹲下 · 悬挂 · 松手', 'J / Z  攻击    K / X  格挡（在敌人出刀前格挡可震开对手）'];
+  const lines = ['← →  移动（Shift 慢走）    ↑ / 空格  跳跃 · 攀爬 · 进门    ↓  蹲下 · 悬挂 · 松手', 'J / Z  攻击    K / X  格挡（在敌人出刀前格挡可震开对手）    Q  切换武器'];
   lines.forEach((l, i) => centerText(l, y + i * 24, '500 14', 'rgba(230,214,180,0.8)'));
 }
 
@@ -343,6 +348,7 @@ function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   S = clamp(scale * dpr, 1, 3);
   cv.width = Math.round(VW * S); cv.height = Math.round(VH * S);
+  VIEW_SCALE = scale;
   cv.style.width = Math.round(VW * scale) + 'px'; cv.style.height = Math.round(VH * scale) + 'px';
   // 触屏按键挡住的宽度（换算成游戏像素），镜头可以越过关卡两端这么多
   const cov = TOUCH.on ? TOUCH.cover() : { l:0, r:0 };

@@ -1,5 +1,5 @@
 'use strict';
-const game = { mode:'title', level:0, timeLeft:3600, maxHp:3, time:0, introT:0, msg:'', msgT:0, shake:0, flash:0, completeT:0, titleSel:0, flashes:[], hintIdx:0, startTime:3600 };
+const game = { weapons:[0], weapon:0, mode:'title', level:0, timeLeft:3600, maxHp:3, time:0, introT:0, msg:'', msgT:0, shake:0, flash:0, completeT:0, titleSel:0, flashes:[], hintIdx:0, startTime:3600 };
 let lvl = null, player = null;
 const cam = { x: 0 };
 
@@ -31,6 +31,7 @@ function parseLevel(i) {
     p.gate = best;
   }
   L.boss = L.guards.find(g => g.boss) || null;
+  L.weapon = placeWeapon(L);
   L.static = buildStatic(L);
   return L;
 }
@@ -173,22 +174,23 @@ function nearestFoe() {
   return best;
 }
 function startAttack() {
-  const p = player; p.act = 'attack'; p.actT = 0; p.actDur = 0.46; p.hitDone = false; p.vx = p.face * 40; SFX.play('swing');
-  for (const g of lvl.guards) if (!g.dead && g.engaged && Math.abs(g.px - p.px) < 130 && g.state === 'idle' && Math.random() < g.blockChance) { g.state = 'block'; g.t = 0; }
+  const p = player, W = curWeapon(); p.act = 'attack'; p.actT = 0; p.actDur = W.dur || 0.46; p.hitAt = W.hitAt || 0.2; p.hitDone = false; p.vx = p.face * 40; SFX.play('swing');
+  for (const g of lvl.guards) if (!g.dead && g.engaged && !(g.frozen > 0) && Math.abs(g.px - p.px) < 130 + (W.reach ? W.reach - 74 : 0) && g.state === 'idle' && Math.random() < g.blockChance) { g.state = 'block'; g.t = 0; }
 }
 function playerStrike() {
-  const p = player;
+  const p = player, W = curWeapon(), reach = W.reach || 74;
   for (const g of lvl.guards) {
     if (g.dead) continue;
     const dx = g.px - p.px;
-    if (Math.sign(dx) !== p.face || Math.abs(dx) > 74 || Math.abs(g.py - p.py) > 12) continue;
-    const hx = p.px + p.face * 44, hy = p.py - 40;
-    if (g.state === 'block') { SFX.play('clang'); sparks(hx, hy, 14); game.flashes.push({ x:hx, y:hy, t:0.15 }); p.vx = -p.face * 90; }
+    if (Math.sign(dx) !== p.face || Math.abs(dx) > reach || Math.abs(g.py - p.py) > 12) continue;
+    const hx = Math.abs(dx) > 60 ? g.px - p.face * 16 : p.px + p.face * 44, hy = p.py - 40;
+    if (g.state === 'block' && !W.pierce) { SFX.play('clang'); sparks(hx, hy, 14); game.flashes.push({ x:hx, y:hy, t:0.15 }); p.vx = -p.face * 90; }
     else {
-      g.hp--; g.state = 'hurt'; g.t = 0; g.kb = p.face * 190; SFX.play('hit'); sparks(hx, hy, 8, '#ff6a50'); game.shake = Math.max(game.shake, 0.15);
+      if (g.state === 'block') { SFX.play('clang'); sparks(hx, hy, 20); } // 重锤砸穿格挡
+      g.hp -= weaponHit(g, hx, hy); g.state = 'hurt'; g.t = 0; g.kb = p.face * (W.kb || 190); SFX.play('hit'); game.shake = Math.max(game.shake, 0.15);
       if (g.hp <= 0) killGuard(g);
     }
-    return;
+    if (!W.multi) return;
   }
 }
 function triggerLoose(c, r) { const lo = lvl.loose[r * lvl.w + c]; if (lo && lo.state === 0) { lo.state = 1; lo.t = 0; SFX.play('crumble'); } }
@@ -235,7 +237,7 @@ function updatePlayerInner(dt) {
     const foe = nearestFoe(); p.combat = !!foe;
     if (p.act) {
       p.actT += dt;
-      if (p.act === 'attack' && !p.hitDone && p.actT >= 0.2) { p.hitDone = true; playerStrike(); }
+      if (p.act === 'attack' && !p.hitDone && p.actT >= (p.hitAt || 0.2)) { p.hitDone = true; playerStrike(); }
       p.vx *= Math.pow(0.002, dt);
       if (p.actT >= p.actDur) p.act = null;
     } else {
@@ -338,6 +340,7 @@ function updateGuard(g, dt) {
   }
   if (g.dead) { g.deadT += dt; g.kb *= Math.pow(0.01, dt); moveX(g, g.kb * dt); if (!onGround(g)) { g.ground = false; g.fallStart = g.py; } return; }
   for (const s of lvl.spikes) if ((s.tr + 1) * TS === Math.round(g.py) && Math.abs(s.tc * TS + 20 - g.px) < 16) { s.ext = 1; s.trig = true; killGuard(g); return; }
+  if (guardStatus(g, dt)) return;
   const p = player, dx = p.px - g.px, dy = p.py - g.py, alive = p.state !== 'dead';
   if (alive && Math.abs(dy) < 6 && p.state === 'ground' && Math.abs(dx) < 320 && los(g, p)) {
     if (!g.engaged && g.boss && !g.seen) showMsg(BOSS_NAME + '挡住了去路', 3);
@@ -458,6 +461,7 @@ function updateWorld(dt, control) {
         b.px = b.px < gx + 20 ? gx - b.hw - 0.1 : gx + TS + b.hw + 0.1;
     }
   }
+  updateWeapons(dt, control);
   // 药水
   for (const po of L.potions) {
     if (po.taken || !alive) continue;

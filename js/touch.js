@@ -30,6 +30,7 @@ const TOUCH = { on:false, rot:false };
   #tc-jump{right:calc(16px + var(--sr,0px));bottom:calc(16px + var(--sb,0px) + var(--btn)*.95);width:var(--btn);height:var(--btn);font-size:calc(var(--btn)*.34)}
   #tc-atk{right:calc(16px + var(--sr,0px) + var(--btn)*1.1);bottom:calc(16px + var(--sb,0px));width:var(--btn);height:var(--btn);font-size:calc(var(--btn)*.34)}
   #tc-blk{right:calc(16px + var(--sr,0px));bottom:calc(10px + var(--sb,0px));width:calc(var(--btn)*.86);height:calc(var(--btn)*.86);font-size:calc(var(--btn)*.3)}
+  #tc-swap{right:calc(16px + var(--sr,0px) + var(--btn)*1.25);bottom:calc(16px + var(--sb,0px) + var(--btn)*1.12);width:calc(var(--btn)*.7);height:calc(var(--btn)*.7);font-size:calc(var(--btn)*.25);display:none}
   #tc-pause,#tc-mute,#tc-full{top:calc(10px + var(--st,0px));width:44px;height:44px;font-size:17px}
   #tc-pause{right:calc(12px + var(--sr,0px))}
   #tc-mute{right:calc(64px + var(--sr,0px))}
@@ -44,6 +45,7 @@ const TOUCH = { on:false, rot:false };
     <div class="b" id="tc-atk">攻<span>攻击</span></div>
     <div class="b" id="tc-blk">挡<span>格挡</span></div>
     <div class="b" id="tc-jump">跳<span>远跳</span></div>
+    <div class="b" id="tc-swap">换<span>武器</span></div>
     <div class="b" id="tc-pause">Ⅱ</div>
     <div class="b" id="tc-mute">♪</div>
     <div class="b" id="tc-full">⛶</div>`;
@@ -85,6 +87,7 @@ const TOUCH = { on:false, rot:false };
   // 屏幕上的位移 → 排版（游戏画面）里的位移
   TOUCH.toLayout = (dx, dy) => TOUCH.rot ? { x:dy, y:-dx } : { x:dx, y:dy };
   // 左右两侧被按键挡住的宽度（排版像素）：左 = 方向盘，右 = 攻 / 挡 键
+  TOUCH.insetL = () => parseFloat(root.style.getPropertyValue('--sl')) || 0;
   TOUCH.cover = () => {
     const v = n => parseFloat(root.style.getPropertyValue(n)) || 0;
     return { l:54 + v('--sl') + v('--pad') + 8, r:16 + v('--sr') + v('--btn') * 2.1 + 8 };
@@ -161,6 +164,9 @@ const TOUCH = { on:false, rot:false };
   bindButton($('tc-jump'), () => { press('jump'); pressed.enter = true; }, () => release('jump'));
   bindButton($('tc-atk'), () => press('atk'), () => release('atk'));
   bindButton($('tc-blk'), () => { if (inSlotList()) pressed.del = true; else press('blk'); }, () => release('blk'));
+  bindButton($('tc-swap'), () => { pressed.swap = true; });
+  // 有两把以上武器、并且在游戏中时才显示「换」键
+  setInterval(() => { const on = typeof game !== 'undefined' && game.weapons && game.weapons.length > 1 && game.mode === 'play'; $('tc-swap').style.display = on ? 'flex' : 'none'; }, 300);
   bindButton($('tc-pause'), () => { pressed.pause = true; });
   bindButton($('tc-mute'), () => { pressed.mute = true; });
   bindButton($('tc-full'), () => {

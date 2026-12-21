@@ -120,12 +120,35 @@ function drawFigure(c, x, y, face, P, pal, o) {
     seg(r.hx - ux * 5, r.hy - uy * 5, r.hx + ux * 2, r.hy + uy * 2, 3, '#3b2414');
     c.fillStyle = '#e0b04a'; c.beginPath(); c.arc(r.hx - ux * 5.5, r.hy - uy * 5.5, 1.8, 0, 7); c.fill();
     seg(r.hx + ux * 2 + qx * 4.5, r.hy + uy * 2 + qy * 4.5, r.hx + ux * 2 - qx * 4.5, r.hy + uy * 2 - qy * 4.5, 2.4, '#d9a93c');
-    const bx = r.hx + ux * 3, by = r.hy + uy * 3, Lb = 31, tx = bx + ux * Lb + qx * 2.5, ty = by + uy * Lb + qy * 2.5;
-    c.fillStyle = pal.blade || '#e3e9ef'; c.beginPath(); c.moveTo(bx + qx * 1.7, by + qy * 1.7);
-    c.quadraticCurveTo(bx + ux * Lb * .62 + qx * 5.5, by + uy * Lb * .62 + qy * 5.5, tx, ty);
-    c.quadraticCurveTo(bx + ux * Lb * .55 + qx * .4, by + uy * Lb * .55 + qy * .4, bx - qx * 1.4, by - qy * 1.4); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(80,90,100,0.8)'; c.lineWidth = 0.8; c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(bx + qx * 2, by + qy * 2); c.quadraticCurveTo(bx + ux * Lb * .6 + qx * 4.5, by + uy * Lb * .6 + qy * 4.5, tx, ty); c.stroke();
+    const shape = o.wshape || 'sword', bx = r.hx + ux * 3, by = r.hy + uy * 3;
+    const Lb = shape === 'spear' ? 46 : shape === 'hammer' ? 30 : o.wbig ? 37 : 31;
+    let tx = bx + ux * Lb + qx * 2.5, ty = by + uy * Lb + qy * 2.5;
+    if (o.wglow) { c.save(); c.shadowColor = o.wglow; c.shadowBlur = 9; }
+    if (shape === 'sword') {
+      c.fillStyle = pal.blade || '#e3e9ef'; c.beginPath(); c.moveTo(bx + qx * 1.7, by + qy * 1.7);
+      c.quadraticCurveTo(bx + ux * Lb * .62 + qx * 5.5, by + uy * Lb * .62 + qy * 5.5, tx, ty);
+      c.quadraticCurveTo(bx + ux * Lb * .55 + qx * .4, by + uy * Lb * .55 + qy * .4, bx - qx * 1.4, by - qy * 1.4); c.closePath(); c.fill();
+      if (o.wglow) c.restore();
+      c.strokeStyle = 'rgba(80,90,100,0.8)'; c.lineWidth = 0.8; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(bx + qx * 2, by + qy * 2); c.quadraticCurveTo(bx + ux * Lb * .6 + qx * 4.5, by + uy * Lb * .6 + qy * 4.5, tx, ty); c.stroke();
+    } else {
+      tx = bx + ux * Lb; ty = by + uy * Lb;
+      seg(bx, by, tx, ty, shape === 'hammer' ? 3 : 2.2, '#6a4422'); // 长柄
+      c.fillStyle = pal.blade;
+      if (shape === 'spear') { // 矛头
+        c.beginPath(); c.moveTo(tx + ux * 11, ty + uy * 11); c.lineTo(tx + qx * 3.5, ty + qy * 3.5); c.lineTo(tx - qx * 3.5, ty - qy * 3.5); c.closePath(); c.fill();
+        tx += ux * 11; ty += uy * 11;
+      } else if (shape === 'scythe') { // 镰刃
+        c.beginPath(); c.moveTo(tx - qx * 1.5, ty - qy * 1.5);
+        c.quadraticCurveTo(tx + qx * 12 + ux * 4, ty + qy * 12 + uy * 4, tx + qx * 17 - ux * 10, ty + qy * 17 - uy * 10);
+        c.quadraticCurveTo(tx + qx * 9 - ux * 1, ty + qy * 9 - uy * 1, tx - ux * 4, ty - uy * 4); c.closePath(); c.fill();
+        tx += qx * 14 - ux * 6; ty += qy * 14 - uy * 6;
+      } else { // 锤头
+        c.beginPath(); for (const [a, b] of [[-5, -8], [7, -8], [7, 8], [-5, 8]]) c.lineTo(tx + ux * a + qx * b, ty + uy * a + qy * b); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(40,30,20,0.8)'; c.lineWidth = 1; c.stroke();
+      }
+      if (o.wglow) c.restore();
+    }
     if (o.trail) {
       c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,240,200,0.35)'; c.lineWidth = 5;
       c.beginPath(); c.arc(sx, sy, 38, -Math.PI * 0.5, Math.PI * 0.1); c.stroke(); c.globalCompositeOperation = 'source-over';

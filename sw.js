@@ -1,8 +1,8 @@
 // 离线缓存：同一版本的所有文件一起缓存、一起更新，避免新旧代码混用；没网时也能打开。
 // VER 由 上传到GitHub.bat 在每次上传时自动改成当前时间。
-const VER = 'hb-20261221-0021';
+const VER = 'hb-20261221-0027';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png',
-  'js/levels.js', 'js/core.js', 'js/touch.js', 'js/world-art.js', 'js/figure.js', 'js/game.js', 'js/save.js', 'js/main.js'];
+  'js/levels.js', 'js/core.js', 'js/touch.js', 'js/world-art.js', 'js/figure.js', 'js/weapons.js', 'js/game.js', 'js/save.js', 'js/main.js'];
 const FONTS = 'hb-fonts';
 
 self.addEventListener('install', e => {

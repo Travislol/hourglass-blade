@@ -5,6 +5,7 @@ const VH = 560, TS = 40;
 const HERO_NAME = '三6班 袁清', BOSS_NAME = '袁伟', MINION_NAME = '袁伟的分身';
 // 关卡背景图左右各多画 STATIC_PAD 格实心墙；触屏模式下镜头可越过关卡两端 CAM_PAD 像素，
 // 这样关卡开头 / 结尾的主角不会被方向盘或按键挡住
+let VIEW_SCALE = 1; // 游戏像素 → 屏幕像素
 const STATIC_PAD = 10, CAM_PAD = { l:0, r:0 };
 const camLo = () => -CAM_PAD.l;
 const camHi = L => L.w * TS - VW + CAM_PAD.r;
@@ -31,7 +32,7 @@ const FONT_LATIN = "'Cinzel','Times New Roman',serif";
 const keys = {}, pressed = {};
 const KEYMAP = {
   ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'up', KeyW:'up',
-  ArrowDown:'down', KeyS:'down', Space:'jump', KeyJ:'atk', KeyZ:'atk', KeyK:'blk', KeyX:'blk',
+  ArrowDown:'down', KeyS:'down', Space:'jump', KeyJ:'atk', KeyZ:'atk', KeyK:'blk', KeyX:'blk', KeyQ:'swap', Tab:'swap',
   ShiftLeft:'walk', ShiftRight:'walk', Enter:'enter', NumpadEnter:'enter', KeyP:'pause', Escape:'pause',
   KeyR:'restart', KeyM:'mute', F6:'qsave', F9:'qload', Delete:'del', Backspace:'del'
 };

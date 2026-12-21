@@ -72,7 +72,7 @@ function saveBlockReason() {
   return null;
 }
 function makeRecord(withSnap) {
-  return { level:game.level, maxHp:game.maxHp, timeLeft:game.timeLeft, startTime:game.startTime, at:Date.now(), snap:withSnap ? snapshotLevel() : null };
+  return { weapons:game.weapons.slice(), weapon:game.weapon, level:game.level, maxHp:game.maxHp, timeLeft:game.timeLeft, startTime:game.startTime, at:Date.now(), snap:withSnap ? snapshotLevel() : null };
 }
 function saveToSlot(id) {
   const why = saveBlockReason(); if (why) return why;
@@ -81,6 +81,7 @@ function saveToSlot(id) {
 function autoSave() { Saves.set('auto', makeRecord(false)); }
 function loadFromSlot(id) {
   const r = Saves.get(id); if (!r) return false;
+  game.weapons = (r.weapons || [0]).slice(); game.weapon = r.weapon || 0; game.vampHits = 0;
   game.maxHp = r.maxHp; game.timeLeft = r.timeLeft; game.startTime = r.startTime || 3600;
   loadLevel(r.level, !!r.snap);
   if (r.snap) { applySnapshot(r.snap); game.mode = 'play'; game.fadeIn = 1; showMsg(`已读取：${slotName(id)}`, 2); }
