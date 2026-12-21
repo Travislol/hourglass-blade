@@ -99,7 +99,9 @@ function render() {
     if (g.state === 'hurt' && g.t < 0.1) ctx.filter = 'brightness(2)';
     drawFigure(ctx, g.px, g.py - (g.dead ? 6 : 0), g.face, P, g.boss ? PAL_BOSS : PAL_GUARD, o);
     ctx.filter = 'none';
-    if (g.engaged && !g.dead) for (let i = 0; i < g.maxHp; i++) { const hx = g.px - (g.maxHp - 1) * 4.5 + i * 9, hy = g.py - (g.boss ? 82 : 76); diamond(ctx, hx, hy, 3.4, i < g.hp ? '#ff5a4a' : 'rgba(0,0,0,0.5)'); }
+    if (g.engaged && !g.dead) {
+      for (let i = 0; i < g.maxHp; i++) { const hx = g.px - (g.maxHp - 1) * 4.5 + i * 9, hy = g.py - (g.boss ? 82 : 76); diamond(ctx, hx, hy, 3.4, i < g.hp ? '#ff5a4a' : 'rgba(0,0,0,0.5)'); }
+    }
   }
   // 玩家
   const p = player;
@@ -114,6 +116,10 @@ function render() {
   drawParticles(ctx);
   ctx.restore();
   drawLighting(cx, th);
+  // 名字画在光照之后，黑暗里也看得清
+  ctx.save(); ctx.translate(-cx, 0);
+  for (const g of lvl.guards) if (g.engaged && !g.dead && vis(g.px)) nameTag(g.boss ? BOSS_NAME : MINION_NAME, g.px, g.py - (g.boss ? 98 : 91), g.boss ? '#ff9a7a' : '#e8c8a0', g.boss ? 21 : 16);
+  ctx.restore();
   ctx.restore();
   if (game.flash > 0) { ctx.fillStyle = `rgba(200,20,10,${game.flash * 0.5})`; ctx.fillRect(0, 0, VW, VH); }
   drawHUD();
@@ -191,6 +197,12 @@ function centerText(t, y, size, col, font, a) {
   ctx.globalAlpha = a == null ? 1 : a; ctx.font = `${size}px ${font || FONT_SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText(t, VW / 2 + 2, y + 2); ctx.fillStyle = col; ctx.fillText(t, VW / 2, y); ctx.globalAlpha = 1;
 }
+// 角色头顶的名字
+function nameTag(txt, x, y, col, size) {
+  ctx.save(); ctx.font = `700 ${size}px ${FONT_SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(txt, x, y);
+  ctx.fillStyle = col; ctx.fillText(txt, x, y); ctx.restore();
+}
 function drawOverlays() {
   if (game.fadeIn > 0) { ctx.fillStyle = `rgba(0,0,0,${game.fadeIn})`; ctx.fillRect(0, 0, VW, VH); }
   if (game.mode === 'intro') {
@@ -198,6 +210,7 @@ function drawOverlays() {
     ctx.fillStyle = `rgba(0,0,0,${0.55 * a})`; ctx.fillRect(0, VH / 2 - 70, VW, 140);
     centerText(`第 ${CN_NUM[game.level]} 关`, VH / 2 - 22, `700 26`, '#d6a240', FONT_SERIF, a);
     centerText(lvl.name, VH / 2 + 22, `900 46`, '#f6e4be', FONT_SERIF, a);
+    centerText(HERO_NAME + '，出发！', VH / 2 + 56, `700 16`, '#e6b552', FONT_SERIF, a);
   }
   const p = player;
   if (p && p.state === 'dead' && p.deadT > 0.8 && game.mode !== 'pause') {
@@ -264,7 +277,7 @@ function drawTitle() {
   ctx.fillStyle = tg; ctx.fillText('沙漏之刃', VW / 2, 130);
   ctx.font = `700 20px ${FONT_LATIN}`; ctx.fillStyle = '#e7c98a';
   ctx.fillText('T H E   H O U R G L A S S   B L A D E', VW / 2, 192);
-  centerText('沙暴将在一小时后吞没城市。登上高塔，夺回被盗的沙漏之心。', 232, '500 16', 'rgba(246,228,190,0.85)');
+  centerText('沙暴将在一小时后吞没城市。' + HERO_NAME + '，击败' + BOSS_NAME + '，夺回被盗的沙漏之心！', 232, '500 16', 'rgba(246,228,190,0.85)');
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, VH - 64, VW, 64);
   controlsHelp(VH - 44);
   drawTitleMenu();
@@ -275,11 +288,11 @@ function drawEnding() {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, VW, VH);
   if (game.mode === 'win') {
     centerText('沙漏之心已夺回', 170, '900 56', '#f6d98a');
-    centerText('时间重新开始流动，沙暴在城墙外平息。', 240, '500 20', '#f6e4be');
+    centerText(HERO_NAME + '击败了' + BOSS_NAME + '，时间重新流动，沙暴在城墙外平息。', 240, '500 20', '#f6e4be');
     centerText(`用时 ${fmtTime(game.startTime - game.timeLeft)}    剩余 ${fmtTime(game.timeLeft)}`, 300, '700 22', '#e6b552', FONT_LATIN);
   } else {
     centerText('沙暴吞没了城市', 190, '900 56', '#f2b8a0');
-    centerText('沙漏流尽……也许下一次，你会更快。', 260, '500 20', '#f6e4be');
+    centerText('沙漏流尽……' + HERO_NAME + '，下一次你会更快。', 260, '500 20', '#f6e4be');
   }
   centerText('按 Enter 返回标题', 380, '500 18', `rgba(240,220,180,${0.6 + Math.sin(game.time * 4) * 0.4})`);
 }

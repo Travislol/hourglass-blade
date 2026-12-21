@@ -246,7 +246,7 @@ function updatePlayerInner(dt) {
       else if (upP) {
         if (atExit()) {
           if (exitReady() && lvl.exit.open > 0.85) { p.state = 'exit'; p.t = 0; p.vx = 0; SFX.play('door'); game.mode = 'complete'; game.completeT = 0; return; }
-          SFX.play('locked'); showMsg(lvl.boss && !lvl.boss.dead ? '击败沙之守卫，大门才会开启' : '大门紧闭——某处的机关可以开启它');
+          SFX.play('locked'); showMsg(lvl.boss && !lvl.boss.dead ? '击败' + BOSS_NAME + '，大门才会开启' : '大门紧闭——某处的机关可以开启它');
         } else {
           const lg = findLedgeUp();
           if (lg) { p.face = lg.d; p.hang = lg; startTween('leapup', 0.32, lg.edgeX - lg.d * 11, lg.top + 66); SFX.play('jump'); }
@@ -315,7 +315,7 @@ function safeStep(g, dir) {
 function killGuard(g) {
   if (g.dead) return;
   g.dead = true; g.state = 'dead'; g.deadT = 0; g.hp = 0; SFX.play('enemyDie');
-  if (g.boss) { showMsg('沙之守卫倒下了——大门已开启', 3.5); game.shake = 0.5; }
+  if (g.boss) { showMsg(BOSS_NAME + '倒下了——大门已开启', 3.5); game.shake = 0.5; }
 }
 function guardStrike(g) {
   const p = player; if (p.state === 'dead') return;
@@ -340,7 +340,7 @@ function updateGuard(g, dt) {
   for (const s of lvl.spikes) if ((s.tr + 1) * TS === Math.round(g.py) && Math.abs(s.tc * TS + 20 - g.px) < 16) { s.ext = 1; s.trig = true; killGuard(g); return; }
   const p = player, dx = p.px - g.px, dy = p.py - g.py, alive = p.state !== 'dead';
   if (alive && Math.abs(dy) < 6 && p.state === 'ground' && Math.abs(dx) < 320 && los(g, p)) {
-    if (!g.engaged && g.boss && !g.seen) showMsg('沙之守卫挡住了去路', 3);
+    if (!g.engaged && g.boss && !g.seen) showMsg(BOSS_NAME + '挡住了去路', 3);
     g.engaged = true; g.seen = true;
   } else if (!alive || Math.abs(dx) > 440 || Math.abs(dy) > 60) g.engaged = false;
   g.cool -= dt;
